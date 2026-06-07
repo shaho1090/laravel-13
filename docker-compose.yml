@@ -1,0 +1,64 @@
+services:
+    app:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        container_name: laravel-app
+        volumes:
+            - .:/var/www/html
+        networks:
+            - laravel
+
+    nginx:
+        image: nginx:alpine
+        container_name: laravel-nginx
+        ports:
+            - "8000:80"
+        volumes:
+            - .:/var/www/html
+            - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+        depends_on:
+            - app
+        networks:
+            - laravel
+
+    postgres:
+        image: postgres:17
+        container_name: laravel-postgres
+        environment:
+            POSTGRES_DB: laravel
+            POSTGRES_USER: laravel
+            POSTGRES_PASSWORD: secret
+        ports:
+            - "5432:5432"
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+        networks:
+            - laravel
+
+    laravel_adminer:
+        image: adminer:latest
+        container_name: laravel-adminer
+        ports:
+            - "${ADMINER_PORT:-8383}:8080"
+        environment:
+            ADMINER_SERVER: postgres
+            ADMINER_USERNAME: "${DB_USERNAME}"
+            ADMINER_PASSWORD: "${DB_PASSWORD}"
+            ADMINER_DATABASE: "${DB_DATABASE}"
+        networks:
+            - laravel
+
+    redis:
+        image: redis:8-alpine
+        container_name: laravel-redis
+        ports:
+            - "6379:6379"
+        networks:
+            - laravel
+
+networks:
+    laravel:
+
+volumes:
+    postgres_data:
